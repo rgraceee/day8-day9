@@ -1,7 +1,52 @@
 const BASE = "https://www.alphavantage.co/query";
 const KEY = process.env.ALPHA_VANTAGE_API_KEY;
 
+const USE_MOCK_DATA = true; // flip to false when you want real Alpha Vantage data
+
+// ---------- MOCK DATA ----------
+
+function mockQuote(symbol: string) {
+  return {
+    symbol,
+    price: (150 + Math.random() * 50).toFixed(2),
+    changePercent: "1.85%",
+    open: "148.20",
+    high: "202.10",
+    low: "147.90",
+    volume: (50_000_000).toLocaleString(),
+  };
+}
+
+function mockOverview(symbol: string) {
+  return {
+    name: `${symbol} Mock Corp.`,
+    sector: "Technology",
+    industry: "Consumer Electronics",
+    marketCap: "3120000000000",
+    description: "This is placeholder company data used for layout testing.",
+  };
+}
+
+function mockDailyHistory() {
+  const points = [];
+  let price = 180;
+  for (let i = 29; i >= 0; i--) {
+    price += (Math.random() - 0.5) * 4;
+    const date = new Date();
+    date.setDate(date.getDate() - i);
+    points.push({
+      date: date.toISOString().split("T")[0],
+      close: parseFloat(price.toFixed(2)),
+    });
+  }
+  return points;
+}
+
+// ---------- REAL + MOCK-AWARE FUNCTIONS ----------
+
 export async function getQuote(symbol: string) {
+  if (USE_MOCK_DATA) return mockQuote(symbol);
+
   const res = await fetch(`${BASE}?function=GLOBAL_QUOTE&symbol=${symbol}&apikey=${KEY}`, {
     next: { revalidate: 60 },
   });
@@ -22,8 +67,10 @@ export async function getQuote(symbol: string) {
 }
 
 export async function getOverview(symbol: string) {
+  if (USE_MOCK_DATA) return mockOverview(symbol);
+
   const res = await fetch(`${BASE}?function=OVERVIEW&symbol=${symbol}&apikey=${KEY}`, {
-    next: { revalidate: 3600 },
+    next: { revalidate: 21600 },
   });
   if (!res.ok) throw new Error(`Overview fetch failed for ${symbol}`);
   const data = await res.json();
@@ -39,9 +86,11 @@ export async function getOverview(symbol: string) {
 }
 
 export async function getDailyHistory(symbol: string) {
+  if (USE_MOCK_DATA) return mockDailyHistory();
+
   const res = await fetch(
     `${BASE}?function=TIME_SERIES_DAILY&symbol=${symbol}&apikey=${KEY}`,
-    { next: { revalidate: 3600 } }
+    { next: { revalidate: 21600 } }
   );
   if (!res.ok) throw new Error(`History fetch failed for ${symbol}`);
   const data = await res.json();

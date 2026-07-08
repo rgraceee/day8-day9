@@ -8,6 +8,7 @@ export default function DashboardLoading() {
         <SkeletonCard />
         <SkeletonCard />
       </div>
+      <div className="card p-4 mt-6 h-72 w-full shimmer" />
     </div>
   );
 }
